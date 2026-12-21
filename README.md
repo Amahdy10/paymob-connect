@@ -2,7 +2,7 @@
 
 A secure starter for integrating Paymob payments into a website, with a path to ChatGPT tools.
 
-> **Status:** early scaffold. Use Paymob test credentials until the full checkout and callback flow has been tested end to end.
+> **Status:** early scaffold. A GitHub Actions test workflow is configured; the first run is still pending. Use Paymob test credentials until the full checkout and callback flow has been tested end to end.
 
 ## Architecture
 
@@ -41,6 +41,10 @@ See `.env.example`. Important values:
 - `PAYMOB_INTEGRATION_ID`: test integration ID matching the test API key.
 - `DATABASE_URL`: defaults to local SQLite; use PostgreSQL for deployment.
 - `APP_BASE_URL`: must be publicly reachable by Paymob for webhook delivery.
+
+## Automated checks
+
+GitHub Actions runs the backend pytest suite on pushes and pull requests targeting `main`. The current automated suite covers transaction HMAC verification and tamper rejection; it does not replace a real Paymob sandbox checkout and webhook test.
 
 ## Current API
 
