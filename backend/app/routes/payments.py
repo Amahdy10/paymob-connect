@@ -183,9 +183,12 @@ async def payment_webhook(
     }
     payment.callback_payload["order_id"] = str(paymob_order_id) if paymob_order_id is not None else None
 
-    if (transaction.get("success") is True and transaction.get("pending") is False
-            and not transaction.get("error_occured") and not transaction.get("is_refunded")
-            and not transaction.get("is_voided")):
+    if transaction.get("is_refunded") is True:
+        payment.status = "refunded"
+    elif transaction.get("is_voided") is True:
+        payment.status = "voided"
+    elif (transaction.get("success") is True and transaction.get("pending") is False
+            and not transaction.get("error_occured")):
         payment.status = "paid"
     elif transaction.get("success") is False and transaction.get("pending") is False:
         payment.status = "failed"
