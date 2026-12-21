@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_base_url: str = "http://localhost:8000"
     database_url: str = "sqlite:///./paymob_connect.db"
+    checkout_api_key: str = ""
     paymob_api_base_url: str = "https://accept.paymob.com"
     paymob_api_secret: str = ""
     paymob_public_key: str = ""
