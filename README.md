@@ -2,21 +2,21 @@
 
 A secure starter for integrating Paymob payments into a website, with a path to ChatGPT tools.
 
-> **Status:** early scaffold. No live payments are enabled. Use Paymob test credentials until the integration and webhook verification have been tested end to end.
+> **Status:** early scaffold. Use Paymob test credentials until the full checkout and callback flow has been tested end to end.
 
 ## Architecture
 
-- **API:** FastAPI service; keeps Paymob secret credentials on the server.
-- **Checkout:** creates Paymob payment intentions and returns the hosted-checkout client secret to the calling website.
-- **Webhooks:** payment status must be confirmed server-side using Paymob's documented signature/HMAC procedure before an order is marked paid.
-- **ChatGPT:** evaluate Paymob's official MCP/AI integration first. A custom MCP adapter should only be added if the official integration does not expose the required operations.
-- **Storage:** PostgreSQL will hold orders and payment records in the next implementation phase.
+- **API:** FastAPI; Paymob secret credentials remain server-side.
+- **Checkout:** creates a local pending payment, then a Paymob payment intention and hosted checkout URL.
+- **Persistence:** SQLAlchemy stores payment references, amount, currency, status, transaction ID, and the verified callback payload. SQLite is the local default; set `DATABASE_URL` to PostgreSQL in deployment.
+- **Webhooks:** validates Paymob's transaction callback HMAC-SHA512 before correlating the transaction and updating payment status.
+- **ChatGPT:** evaluate Paymob's official MCP/AI integration before building a duplicate custom adapter.
 
-## Current setup
+## Local setup
 
 1. Copy `.env.example` to `.env`.
-2. Add your Paymob **test** API secret and public key.
-3. Run the API:
+2. Add Paymob **test** API secret, public key, HMAC secret, and integration ID.
+3. Run:
 
    ```bash
    cd backend
@@ -29,35 +29,38 @@ A secure starter for integrating Paymob payments into a website, with a path to 
 
 4. Open `http://localhost:8000/docs`.
 
-## Configuration
+## Environment
 
-| Variable | Purpose |
-| --- | --- |
-| `PAYMOB_API_BASE_URL` | Regional API base URL; Egypt defaults to `https://accept.paymob.com`. |
-| `PAYMOB_API_SECRET` | Server-side API secret. Never expose it to a browser or commit it. |
-| `PAYMOB_PUBLIC_KEY` | Public key used to construct hosted checkout URL. |
-| `PAYMOB_CURRENCY` | Defaults to `EGP`. |
-| `APP_BASE_URL` | Public base URL of this API, used for callbacks. |
+See `.env.example`. Important values:
 
-## Safety
+- `PAYMOB_API_SECRET`: sent as an Authorization Token from the backend only.
+- `PAYMOB_PUBLIC_KEY`: used to construct the hosted checkout URL.
+- `PAYMOB_HMAC_SECRET`: used only to verify callback signatures.
+- `PAYMOB_INTEGRATION_ID`: test integration ID matching the test API key.
+- `DATABASE_URL`: defaults to local SQLite; use PostgreSQL for deployment.
+- `APP_BASE_URL`: must be publicly reachable by Paymob for webhook delivery.
 
-- Never commit real API keys, HMAC secrets, passwords, or production customer data.
+## Payment safety
+
+- Never commit `.env`, API secrets, HMAC secrets, passwords, or production customer data.
 - Do not trust a browser redirect as proof of payment.
-- Do not fulfill an order until a verified Paymob server notification confirms the transaction.
-- Refunds and other money-moving operations must require explicit authorization and idempotency.
-- Keep the integration in test mode until webhook verification and reconciliation tests pass.
+- Only a callback with a valid HMAC, matching local payment reference/order, amount, and currency can update payment status.
+- Duplicate callbacks for the same transaction are handled idempotently.
+- Before production, add migrations, stronger order ownership/authentication, rate limits, structured audit logs, monitoring, and reconciliation.
 
 ## Official references
 
-- [Paymob Developer Portal](https://developers.paymob.com/)
-- [API integration path](https://developers.paymob.com/paymob-docs/integration-paths/apis)
+- [Paymob transaction callbacks](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/transaction-callbacks)
+- [Paymob HMAC](https://developers.paymob.com/paymob-docs/developers/webhook-callbacks-and-hmac/hmac)
 - [Create Intention API](https://developers.paymob.com/paymob-docs/developers/intention-apis/create-intention)
 
 ## Roadmap
 
-- [x] Initial FastAPI project scaffold
-- [ ] Paymob test-mode intention creation
-- [ ] Verified webhook handling and idempotent payment persistence
+- [x] FastAPI scaffold
+- [x] Local payment persistence
+- [x] Transaction callback HMAC verification
+- [x] Callback amount/currency matching and duplicate delivery handling
+- [ ] Automated end-to-end sandbox callback test
 - [ ] Website checkout example
 - [ ] ChatGPT integration using Paymob's official MCP capability where suitable
-- [ ] Automated tests, deployment, monitoring, and production-readiness review
+- [ ] PostgreSQL migrations, deployment, monitoring, production-readiness review
